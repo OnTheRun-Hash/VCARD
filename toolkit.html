@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tony's Toolkit</title>
+<meta name="description" content="A local-only security multitool — encode, hash, generate, calculate. Nothing leaves your browser.">
+<meta name="theme-color" content="#0a0f0a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,6 25,11 25,21 16,26 7,21 7,11' fill='none' stroke='%232ee66b' stroke-width='2.5'/%3E%3Ccircle cx='27.5' cy='16' r='3' fill='%232ee66b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+  :root { color-scheme: dark; --grn:#2ee66b; --bg:#0a0f0a; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:'JetBrains Mono', ui-monospace, Menlo, monospace;
+    background:var(--bg); color:#e8f5e9; min-height:100vh; padding:20px 16px 48px;
+    background-image:linear-gradient(rgba(46,230,107,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(46,230,107,0.05) 1px, transparent 1px);
+    background-size:38px 38px;
+  }
+  .wrap { max-width:520px; margin:0 auto; }
+  .term { text-align:center; font-size:13px; color:rgba(46,230,107,0.7); margin-bottom:6px; }
+  h1 { font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:26px; text-align:center; letter-spacing:1px; color:#f4fff7; }
+  .sub { text-align:center; font-size:11px; letter-spacing:2px; color:rgba(232,245,233,0.45); margin-top:6px; margin-bottom:22px; }
+  .tabs { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin-bottom:22px; }
+  .tab { font-family:'JetBrains Mono', monospace; font-size:12px; font-weight:700; letter-spacing:1px; padding:9px 13px; background:#111a12; border:1px solid rgba(46,230,107,0.2); border-radius:9px; color:rgba(232,245,233,0.6); cursor:pointer; }
+  .tab.on { background:var(--grn); color:#04120a; border-color:var(--grn); }
+  .panel { display:none; }
+  .panel.on { display:block; animation:fade .25s ease-out both; }
+  @keyframes fade { from{opacity:0; transform:translateY(5px);} to{opacity:1; transform:none;} }
+  label { display:block; font-size:11px; letter-spacing:1px; color:rgba(46,230,107,0.75); margin:14px 0 6px; }
+  textarea, input[type=text] {
+    width:100%; background:#0d140e; border:1px solid rgba(46,230,107,0.22); border-radius:10px;
+    color:#e8f5e9; font-family:'JetBrains Mono', monospace; font-size:14px; padding:12px 14px; resize:vertical;
+  }
+  textarea { min-height:84px; }
+  textarea:focus, input:focus { outline:none; border-color:var(--grn); }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .btn { flex:1 1 auto; min-width:92px; text-align:center; font-family:'JetBrains Mono', monospace; font-size:12px; font-weight:700; letter-spacing:.5px; padding:11px 10px; background:#16261a; border:1px solid rgba(46,230,107,0.3); border-radius:9px; color:var(--grn); cursor:pointer; }
+  .btn:active { background:#1d3524; }
+  .btn.solid { background:var(--grn); color:#04120a; border-color:var(--grn); }
+  .out { background:#0d140e; border:1px dashed rgba(46,230,107,0.3); border-radius:10px; padding:12px 14px; font-size:13px; word-break:break-all; white-space:pre-wrap; margin-top:12px; min-height:46px; color:#bdf5cf; }
+  .row { display:flex; align-items:center; gap:12px; margin-top:12px; flex-wrap:wrap; }
+  .row label { margin:0; }
+  input[type=range] { flex:1; accent-color:var(--grn); }
+  .chk { display:flex; gap:7px; align-items:center; font-size:12px; color:#e8f5e9; }
+  .chk input { accent-color:var(--grn); width:16px; height:16px; }
+  .kv { display:flex; justify-content:space-between; gap:12px; padding:9px 0; border-bottom:1px solid rgba(46,230,107,0.12); font-size:13px; }
+  .kv:last-child { border-bottom:none; }
+  .kv .k { color:rgba(46,230,107,0.75); }
+  .kv .v { color:#f4fff7; word-break:break-all; text-align:right; }
+  .meter { height:8px; border-radius:5px; background:#16261a; overflow:hidden; margin-top:12px; }
+  .meter i { display:block; height:100%; width:0; background:var(--grn); transition:width .25s, background .25s; }
+  .note { font-size:11px; color:rgba(232,245,233,0.4); margin-top:8px; line-height:1.5; }
+  .copy { font-size:11px; color:var(--grn); background:none; border:none; cursor:pointer; letter-spacing:1px; }
+  .foot { text-align:center; font-size:11px; color:rgba(232,245,233,0.3); margin-top:30px; letter-spacing:2px; line-height:1.8; }
+  .foot b { color:rgba(46,230,107,0.6); }
+  h3 { font-family:'Space Grotesk', sans-serif; font-size:15px; color:#f4fff7; margin:20px 0 2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="term">tony@toolkit:~$ ./run<span style="color:var(--grn)">_</span></div>
+  <h1>TONY'S TOOLKIT</h1>
+  <div class="sub">LOCAL · PRIVATE · NOTHING LEAVES YOUR BROWSER</div>
+
+  <div class="tabs">
+    <div class="tab on" data-t="decode">DECODE</div>
+    <div class="tab" data-t="hash">HASH</div>
+    <div class="tab" data-t="pass">PASSWORD</div>
+    <div class="tab" data-t="subnet">SUBNET</div>
+    <div class="tab" data-t="jwt">JWT</div>
+    <div class="tab" data-t="time">TIME</div>
+    <div class="tab" data-t="site">SITE</div>
+    <div class="tab" data-t="magic">MAGIC</div>
+  </div>
+
+  <!-- DECODE -->
+  <div class="panel on" id="decode">
+    <label>INPUT</label>
+    <textarea id="dIn" placeholder="type or paste here..."></textarea>
+    <div class="btns">
+      <button class="btn" onclick="conv('b64e')">BASE64 →</button>
+      <button class="btn" onclick="conv('b64d')">← BASE64</button>
+      <button class="btn" onclick="conv('hexe')">HEX →</button>
+      <button class="btn" onclick="conv('hexd')">← HEX</button>
+    </div>
+    <div class="btns">
+      <button class="btn" onclick="conv('urle')">URL →</button>
+      <button class="btn" onclick="conv('urld')">← URL</button>
+      <button class="btn" onclick="conv('bine')">BINARY →</button>
+      <button class="btn" onclick="conv('bind')">← BINARY</button>
+      <button class="btn" onclick="conv('rot')">ROT13</button>
+    </div>
+    <div class="btns">
+      <button class="btn" onclick="conv('defang')">DEFANG</button>
+      <button class="btn" onclick="conv('refang')">REFANG</button>
+    </div>
+    <div class="out" id="dOut">output appears here</div>
+    <button class="copy" onclick="copyEl('dOut')">⧉ COPY OUTPUT</button>
+  </div>
+
+  <!-- HASH -->
+  <div class="panel" id="hash">
+    <label>TEXT TO HASH</label>
+    <textarea id="hIn" placeholder="type or paste here..."></textarea>
+    <div class="btns"><button class="btn solid" onclick="doHash()">GENERATE HASHES</button></div>
+    <h3>SHA-256</h3><div class="out" id="h256">—</div>
+    <h3>SHA-1</h3><div class="out" id="h1">—</div>
+    <h3>SHA-512</h3><div class="out" id="h512">—</div>
+    <div class="note">Great for verifying a file or string wasn't tampered with. SHA-256 is the modern default; SHA-1 is shown for legacy checks only (it's considered broken for security).</div>
+  </div>
+
+  <!-- PASSWORD -->
+  <div class="panel" id="pass">
+    <div class="row"><label>LENGTH</label><input type="range" id="pLen" min="8" max="64" value="20"><span id="pLenV" style="color:var(--grn);font-weight:700">20</span></div>
+    <div class="row">
+      <span class="chk"><input type="checkbox" id="pU" checked>A-Z</span>
+      <span class="chk"><input type="checkbox" id="pL" checked>a-z</span>
+      <span class="chk"><input type="checkbox" id="pN" checked>0-9</span>
+      <span class="chk"><input type="checkbox" id="pS" checked>!@#$</span>
+    </div>
+    <div class="btns"><button class="btn solid" onclick="genPass()">GENERATE</button></div>
+    <div class="out" id="pOut" style="font-size:16px; letter-spacing:1px">click generate</div>
+    <div class="meter"><i id="pBar"></i></div>
+    <div class="note" id="pNote"></div>
+    <button class="copy" onclick="copyEl('pOut')">⧉ COPY PASSWORD</button>
+
+    <h3>OR A PASSPHRASE</h3>
+    <div class="btns"><button class="btn" onclick="genPhrase()">GENERATE PASSPHRASE</button></div>
+    <div class="out" id="phOut" style="font-size:15px">easier to remember, still strong</div>
+    <button class="copy" onclick="copyEl('phOut')">⧉ COPY PASSPHRASE</button>
+
+    <h3>UUID v4</h3>
+    <div class="btns"><button class="btn" onclick="genUuid()">GENERATE UUID</button></div>
+    <div class="out" id="uuidOut">a random unique identifier</div>
+    <button class="copy" onclick="copyEl('uuidOut')">⧉ COPY UUID</button>
+  </div>
+
+  <!-- SUBNET -->
+  <div class="panel" id="subnet">
+    <label>CIDR (e.g. 192.168.1.0/24)</label>
+    <input type="text" id="sIn" placeholder="192.168.1.0/24" value="192.168.1.0/24">
+    <div class="btns"><button class="btn solid" onclick="calcSub()">CALCULATE</button></div>
+    <div id="sOut" style="margin-top:14px"></div>
+
+    <h3>IS AN IP IN A RANGE?</h3>
+    <label>IP ADDRESS</label>
+    <input type="text" id="ipTest" placeholder="10.0.5.37">
+    <label>CIDR RANGE</label>
+    <input type="text" id="cidrTest" placeholder="10.0.0.0/20">
+    <div class="btns"><button class="btn" onclick="ipInCidr()">CHECK</button></div>
+    <div class="out" id="ipTestOut">—</div>
+  </div>
+
+  <!-- JWT -->
+  <div class="panel" id="jwt">
+    <label>PASTE JWT TOKEN</label>
+    <textarea id="jIn" placeholder="eyJhbGci...  .  eyJzdWIi...  .  signature"></textarea>
+    <div class="btns"><button class="btn solid" onclick="decJwt()">DECODE</button></div>
+    <h3>HEADER</h3><div class="out" id="jHead">—</div>
+    <h3>PAYLOAD</h3><div class="out" id="jBody">—</div>
+    <div class="note">Decodes only — it does <b style="color:rgba(46,230,107,0.7)">not</b> verify the signature (that needs the secret key). Never paste a token you still need to keep secret into any tool.</div>
+  </div>
+
+  <!-- TIME -->
+  <div class="panel" id="time">
+    <label>UNIX TIMESTAMP → DATE</label>
+    <input type="text" id="tEpoch" placeholder="1703445600">
+    <div class="btns"><button class="btn solid" onclick="epochToDate()">CONVERT</button><button class="btn" onclick="nowEpoch()">NOW</button></div>
+    <div class="out" id="tDateOut">—</div>
+    <h3>DATE → UNIX TIMESTAMP</h3>
+    <label>DATE (e.g. 2026-12-24 15:00)</label>
+    <input type="text" id="tDate" placeholder="2026-12-24 15:00">
+    <div class="btns"><button class="btn solid" onclick="dateToEpoch()">CONVERT</button></div>
+    <div class="out" id="tEpochOut">—</div>
+    <div class="note">Handy for reading JWT <b style="color:rgba(46,230,107,0.7)">exp</b>/<b style="color:rgba(46,230,107,0.7)">iat</b> fields — paste that number up top to see the real date.</div>
+  </div>
+
+  <!-- MAGIC -->
+  <div class="panel" id="magic">
+    <label>WHAT IS THIS? (paste any mystery string)</label>
+    <textarea id="mgIn" placeholder="a hash, token, id, IP, encoded blob..."></textarea>
+    <div class="btns"><button class="btn solid" onclick="identify()">IDENTIFY</button></div>
+    <div class="out" id="mgOut">I'll tell you what it looks like and point you to the right tab</div>
+    <div class="note">Guesses the type by shape (length, characters, structure) and measures randomness. Several guesses can show at once — normal for ambiguous strings.</div>
+  </div>
+
+  <!-- SITE -->
+  <div class="panel" id="site">
+    <label>CHECK A URL</label>
+    <input type="text" id="uIn" placeholder="https://paypal.com.login-verify.ru">
+    <div class="btns"><button class="btn solid" onclick="checkUrl()">CHECK URL</button></div>
+    <div class="out" id="uOut">paste a link to flag phishing &amp; tracker red flags</div>
+
+    <h3>SCAN PAGE SOURCE</h3>
+    <label>PASTE PAGE SOURCE OR A DOMAIN LIST</label>
+    <textarea id="scIn" placeholder="paste HTML, script tags, or the domains from your Network tab..."></textarea>
+    <div class="btns"><button class="btn solid" onclick="scanSrc()">SCAN</button></div>
+    <div class="out" id="scOut">finds trackers, external scripts, base64 blobs &amp; obfuscation</div>
+
+    <h3>CLEAN A TRACKING URL</h3>
+    <label>PASTE A LINK WITH ?utm_... JUNK</label>
+    <input type="text" id="clIn" placeholder="https://shop.com/x?utm_source=fb&amp;fbclid=abc123">
+    <div class="btns"><button class="btn solid" onclick="cleanUrl()">STRIP TRACKERS</button></div>
+    <div class="out" id="clOut">removes utm_*, fbclid, gclid &amp; 30+ other trackers</div>
+    <div class="note" id="clRemoved"></div>
+    <button class="copy" onclick="copyEl('clOut')">⧉ COPY CLEAN URL</button>
+    <div class="note">This page can't fetch other sites itself (browsers block that), so it checks the <b style="color:rgba(46,230,107,0.7)">URL text</b> you give it and any <b style="color:rgba(46,230,107,0.7)">source you paste</b> — exactly what you'd grab from an inspector's Elements or Network tab.</div>
+  </div>
+
+  <div class="foot">// built by <b>TONY</b> · runs entirely offline //<br>no data ever leaves this page</div>
+</div>
+
+<script>
+// ---------- tabs ----------
+document.querySelectorAll('.tab').forEach(function(t){
+  t.addEventListener('click', function(){
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.panel').forEach(x=>x.classList.remove('on'));
+    t.classList.add('on');
+    document.getElementById(t.dataset.t).classList.add('on');
+  });
+});
+
+// ---------- helpers ----------
+function copyEl(id){ var t=document.getElementById(id).textContent; navigator.clipboard && navigator.clipboard.writeText(t); }
+function utf8ToB64(s){ return btoa(unescape(encodeURIComponent(s))); }
+function b64ToUtf8(s){ return decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/')))); }
+
+// ---------- decode/encode ----------
+function conv(mode){
+  var s = document.getElementById('dIn').value, o='';
+  try {
+    if(mode==='b64e') o = utf8ToB64(s);
+    else if(mode==='b64d') o = b64ToUtf8(s);
+    else if(mode==='hexe') o = Array.from(new TextEncoder().encode(s)).map(b=>b.toString(16).padStart(2,'0')).join(' ');
+    else if(mode==='hexd') o = new TextDecoder().decode(new Uint8Array(s.replace(/[^0-9a-fA-F]/g,'').match(/.{1,2}/g).map(h=>parseInt(h,16))));
+    else if(mode==='urle') o = encodeURIComponent(s);
+    else if(mode==='urld') o = decodeURIComponent(s);
+    else if(mode==='bine') o = Array.from(new TextEncoder().encode(s)).map(b=>b.toString(2).padStart(8,'0')).join(' ');
+    else if(mode==='bind') o = s.trim().split(/\s+/).map(b=>String.fromCharCode(parseInt(b,2))).join('');
+    else if(mode==='rot') o = s.replace(/[a-z]/gi,function(c){ var b=c<='Z'?65:97; return String.fromCharCode((c.charCodeAt(0)-b+13)%26+b); });
+    else if(mode==='defang') o = s.replace(/\./g,'[.]').replace(/https/gi,'hxxps').replace(/http/gi,'hxxp').replace(/@/g,'[@]');
+    else if(mode==='refang') o = s.replace(/\[\.\]/g,'.').replace(/hxxps/gi,'https').replace(/hxxp/gi,'http').replace(/\[@\]/g,'@');
+  } catch(e){ o = '⚠ could not process that input for this operation'; }
+  document.getElementById('dOut').textContent = o || '(empty)';
+}
+
+// ---------- hash ----------
+async function sha(algo, s){
+  var buf = await crypto.subtle.digest(algo, new TextEncoder().encode(s));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function doHash(){
+  var s = document.getElementById('hIn').value;
+  document.getElementById('h256').textContent = await sha('SHA-256', s);
+  document.getElementById('h1').textContent   = await sha('SHA-1', s);
+  document.getElementById('h512').textContent = await sha('SHA-512', s);
+}
+
+// ---------- password ----------
+var pLen=document.getElementById('pLen');
+pLen.addEventListener('input',()=>document.getElementById('pLenV').textContent=pLen.value);
+function genPass(){
+  var sets=[], U='ABCDEFGHIJKLMNOPQRSTUVWXYZ', L='abcdefghijklmnopqrstuvwxyz', N='0123456789', S='!@#$%^&*-_=+?';
+  if(document.getElementById('pU').checked) sets.push(U);
+  if(document.getElementById('pL').checked) sets.push(L);
+  if(document.getElementById('pN').checked) sets.push(N);
+  if(document.getElementById('pS').checked) sets.push(S);
+  if(!sets.length){ document.getElementById('pOut').textContent='pick at least one set'; return; }
+  var pool=sets.join(''), len=+pLen.value, out='', rnd=new Uint32Array(len);
+  crypto.getRandomValues(rnd);
+  for(var i=0;i<len;i++) out += pool[rnd[i]%pool.length];
+  document.getElementById('pOut').textContent=out;
+  var bits = len * Math.log2(pool.length);
+  var bar=document.getElementById('pBar'), pct=Math.min(100, bits/1.28);
+  var lab, col;
+  if(bits<40){lab='weak';col='#e6632e';} else if(bits<60){lab='ok';col='#e6c32e';} else if(bits<90){lab='strong';col='#2ee66b';} else {lab='very strong';col='#2ee66b';}
+  bar.style.width=pct+'%'; bar.style.background=col;
+  document.getElementById('pNote').textContent='~'+Math.round(bits)+' bits of entropy · '+lab;
+}
+var WORDS='anchor,basalt,cipher,delta,ember,falcon,glyph,harbor,ionic,jade,kelvin,lumen,mesa,nimbus,onyx,pivot,quartz,raven,summit,tundra,umber,vertex,willow,xenon,yonder,zephyr,cobalt,drift,flint,granite,hollow,indigo,juniper,krypton,lattice,marrow,nectar,opal,prism,relay'.split(',');
+function genPhrase(){
+  var rnd=new Uint32Array(4); crypto.getRandomValues(rnd);
+  var n=new Uint32Array(1); crypto.getRandomValues(n);
+  var words=Array.from(rnd).map(r=>WORDS[r%WORDS.length]);
+  document.getElementById('phOut').textContent = words.join('-') + '-' + (n[0]%90+10);
+}
+
+// ---------- subnet ----------
+function ipToInt(ip){ return ip.split('.').reduce((a,o)=>((a<<8)+ +o),0)>>>0; }
+function intToIp(n){ return [24,16,8,0].map(s=>(n>>>s)&255).join('.'); }
+function calcSub(){
+  var el=document.getElementById('sOut'), v=document.getElementById('sIn').value.trim();
+  var m=v.match(/^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\/(\d{1,2})$/);
+  if(!m || +m[2]>32){ el.innerHTML='<div class="out">⚠ enter it like 192.168.1.0/24</div>'; return; }
+  var ip=ipToInt(m[1]), p=+m[2];
+  var mask = p===0?0:(0xFFFFFFFF<<(32-p))>>>0;
+  var net=(ip&mask)>>>0, bcast=(net|(~mask>>>0))>>>0, wild=(~mask)>>>0;
+  var hosts = p>=31? (p===32?1:2) : (Math.pow(2,32-p)-2);
+  var first = p>=31? net : net+1, last = p>=31? bcast : bcast-1;
+  el.innerHTML =
+    kv('Network', intToIp(net)+'/'+p) + kv('Netmask', intToIp(mask)) + kv('Wildcard', intToIp(wild)) +
+    kv('Broadcast', intToIp(bcast)) + kv('Host range', intToIp(first)+' – '+intToIp(last)) +
+    kv('Usable hosts', hosts.toLocaleString());
+}
+function kv(k,v){ return '<div class="kv"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; }
+
+// ---------- jwt ----------
+function decJwt(){
+  var parts=document.getElementById('jIn').value.trim().split('.');
+  function dec(p){ try{ return JSON.stringify(JSON.parse(b64ToUtf8(p)), null, 2); }catch(e){ return '⚠ not valid'; } }
+  document.getElementById('jHead').textContent = parts[0]? dec(parts[0]) : '—';
+  document.getElementById('jBody').textContent = parts[1]? dec(parts[1]) : '—';
+}
+
+// ---------- uuid ----------
+function genUuid(){
+  var b=new Uint8Array(16); crypto.getRandomValues(b);
+  b[6]=(b[6]&0x0f)|0x40; b[8]=(b[8]&0x3f)|0x80;
+  var h=Array.from(b).map(x=>x.toString(16).padStart(2,'0')).join('');
+  document.getElementById('uuidOut').textContent = h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+}
+
+// ---------- ip in cidr ----------
+function ipInCidr(){
+  var out=document.getElementById('ipTestOut');
+  var ipv=document.getElementById('ipTest').value.trim(), cv=document.getElementById('cidrTest').value.trim();
+  var cm=cv.match(/^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\/(\d{1,2})$/);
+  if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(ipv) || !cm || +cm[2]>32){ out.textContent='⚠ check the IP and CIDR format'; return; }
+  var p=+cm[2], mask=p===0?0:(0xFFFFFFFF<<(32-p))>>>0;
+  var net=(ipToInt(cm[1])&mask)>>>0;
+  out.textContent = (((ipToInt(ipv)&mask)>>>0)===net) ? '✓ YES — '+ipv+' is inside '+cv : '✗ NO — '+ipv+' is NOT in '+cv;
+}
+
+// ---------- time ----------
+function epochToDate(){
+  var out=document.getElementById('tDateOut'), raw=document.getElementById('tEpoch').value.trim();
+  if(!/^\d+$/.test(raw)){ out.textContent='⚠ enter a number (seconds since 1970)'; return; }
+  var v=+raw, ms = raw.length>12 ? v : v*1000, d=new Date(ms);
+  if(isNaN(d.getTime())){ out.textContent='⚠ not a valid timestamp'; return; }
+  out.textContent = 'Local: '+d.toString()+'\nUTC:   '+d.toUTCString();
+}
+function nowEpoch(){ document.getElementById('tEpoch').value=Math.floor(Date.now()/1000); epochToDate(); }
+function dateToEpoch(){
+  var out=document.getElementById('tEpochOut'), s=document.getElementById('tDate').value.trim();
+  var d=new Date(s.replace(' ','T'));
+  if(isNaN(d.getTime())) d=new Date(s);
+  if(isNaN(d.getTime())){ out.textContent='⚠ could not read that date'; return; }
+  out.textContent = Math.floor(d.getTime()/1000)+'  (seconds since 1970)';
+}
+
+// ---------- site inspector ----------
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function fRow(sev,title,desc){
+  var col=sev==='bad'?'#e6632e':sev==='warn'?'#e6c32e':'#2ee66b';
+  var ic=sev==='bad'?'\u2717':sev==='warn'?'\u26a0':'\u2713';
+  return '<div style="padding:9px 0;border-bottom:1px solid rgba(46,230,107,0.12)"><span style="color:'+col+';font-weight:700">'+ic+' '+esc(title)+'</span><div style="font-size:12px;color:rgba(232,245,233,0.6);margin-top:3px">'+esc(desc)+'</div></div>';
+}
+var SUS_TLD='zip mov xyz top tk ml ga cf gq click link work party loan download review date faith science racing gdn country kim'.split(' ');
+var SHORTENERS='bit.ly t.co tinyurl.com goo.gl ow.ly buff.ly is.gd cutt.ly rebrand.ly shorturl.at'.split(' ');
+var BRANDS='paypal apple google microsoft amazon netflix facebook instagram coinbase binance wellsfargo chase bankofamerica venmo zelle usps fedex dhl'.split(' ');
+var TRK_PREFIX=/^(tr|analytics|metrics|pixel|beacon|tag|telemetry|collect|stats|track|px|ads?)\./i;
+var TRK_NAMES=/(doubleclick|google-analytics|googletagmanager|fbcdn|facebook\.net|hotjar|segment\.(io|com)|mixpanel|amplitude|sentry|scorecardresearch|criteo|taboola|outbrain|quantserve|adnxs|branch\.io)/i;
+
+function checkUrl(){
+  var raw=document.getElementById('uIn').value.trim(), out=document.getElementById('uOut');
+  if(!raw){ out.textContent='enter a URL first'; return; }
+  var u; try{ u=new URL(raw.indexOf('://')>-1?raw:'http://'+raw); }catch(e){ out.textContent='\u26a0 that does not parse as a URL'; return; }
+  var host=u.hostname.toLowerCase(), labels=host.split('.'), reg=labels.slice(-2).join('.'), f=[];
+  if(u.username) f.push(['bad','Hidden real destination','Everything before the "@" is ignored by browsers \u2014 the real site is '+host+'.']);
+  if(u.protocol!=='https:') f.push(['warn','Not HTTPS','Traffic to this site is not encrypted.']);
+  if(/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) f.push(['warn','Raw IP address','Uses an IP instead of a domain name \u2014 unusual for a real service.']);
+  if(host.indexOf('xn--')>-1) f.push(['bad','Punycode / lookalike','Contains foreign-character encoding often used to imitate a real brand.']);
+  if(labels.length>4) f.push(['warn','Many subdomains','Deeply nested host ('+labels.length+' levels) \u2014 a common way to bury the real domain.']);
+  if(SUS_TLD.indexOf(labels[labels.length-1])>-1) f.push(['warn','Risky TLD','.'+labels[labels.length-1]+' is a cheap / frequently-abused top-level domain.']);
+  if(SHORTENERS.indexOf(host)>-1) f.push(['warn','URL shortener','Real destination is hidden behind a shortener.']);
+  if(TRK_PREFIX.test(host)) f.push(['warn','Tracking subdomain','"'+labels[0]+'." subdomains are typically first-party trackers.']);
+  if((host.match(/-/g)||[]).length>3) f.push(['warn','Lots of hyphens','Many dashes in the domain \u2014 common in phishing hostnames.']);
+  BRANDS.forEach(function(b){ if(host.indexOf(b)>-1 && reg.indexOf(b)===-1) f.push(['bad','Brand "'+b+'" in subdomain','The real registered domain is '+reg+', not '+b+'. Classic impersonation trick.']); });
+  if(!f.length) f.push(['ok','Nothing obvious in the URL','The link text itself has no common red flags. (This does not vouch for the live site content.)']);
+  out.innerHTML='<div style="font-size:12px;color:rgba(46,230,107,0.7);margin-bottom:6px">host: '+esc(host)+'</div>'+f.map(function(x){return fRow(x[0],x[1],x[2]);}).join('');
+}
+
+function scanSrc(){
+  var t=document.getElementById('scIn').value, out=document.getElementById('scOut');
+  if(!t.trim()){ out.textContent='paste something first'; return; }
+  var urls=t.match(/https?:\/\/[^\s"'<>()]+/gi)||[], hs={};
+  urls.forEach(function(u){ try{ hs[new URL(u).hostname.toLowerCase()]=1; }catch(e){} });
+  var hosts=Object.keys(hs);
+  var trackers=hosts.filter(function(h){ return TRK_PREFIX.test(h)||TRK_NAMES.test(h); });
+  var b64=(t.match(/base64,/g)||[]).length, smaps=(t.match(/sourceMappingURL/gi)||[]).length;
+  var sus=[];
+  if(/\beval\s*\(/.test(t)) sus.push('eval()');
+  if(/\batob\s*\(/.test(t)) sus.push('atob() base64 decode at runtime');
+  if(/fromCharCode/.test(t)) sus.push('String.fromCharCode char obfuscation');
+  if(/document\.cookie/.test(t)) sus.push('reads document.cookie');
+  if(/\.(zip|mov)\b/.test(t)) sus.push('.zip / .mov reference');
+  var fp=[];
+  if(/delegate-ch|accept-ch|critical-ch/i.test(t)) fp.push('client hints (device details handed to a domain)');
+  if(/userAgentData/.test(t)) fp.push('navigator.userAgentData');
+  if(/toDataURL|getImageData|measureText/.test(t)) fp.push('canvas fingerprinting');
+  if(/UNMASKED_RENDERER|WEBGL_debug_renderer_info/i.test(t)) fp.push('WebGL GPU fingerprinting');
+  if(/AudioContext|createOscillator|createAnalyser/.test(t)) fp.push('audio fingerprinting');
+  if(/enumerateDevices/.test(t)) fp.push('media-device enumeration');
+  var f=[];
+  f.push(['ok',hosts.length+' external domain(s) found', hosts.length? hosts.join(', ') : 'none']);
+  if(trackers.length) f.push(['warn',trackers.length+' look like trackers', trackers.join(', ')]);
+  if(fp.length) f.push(['bad',fp.length+' fingerprinting signal(s)', fp.join('  \u00b7  ')]);
+  if(b64) f.push(['warn',b64+' base64 blob(s)','Decode them in the DECODE tab to see what they hide.']);
+  if(smaps) f.push(['warn',smaps+' source map(s)','Source maps can leak original code and internal names.']);
+  if(sus.length) f.push(['bad','Obfuscation / risky calls', sus.join('  \u00b7  ')]);
+  if(!trackers.length && !sus.length && !b64 && !fp.length) f.push(['ok','Nothing obviously shady','No trackers, fingerprinting, base64 or obfuscation patterns in what you pasted.']);
+  out.innerHTML=f.map(function(x){return fRow(x[0],x[1],x[2]);}).join('');
+}
+
+// ---------- url cleaner ----------
+var TRACK_PARAMS='fbclid gclid gclsrc dclid gbraid wbraid msclkid ttclid twclid yclid ysclid igshid igsh mc_cid mc_eid _hsenc _hsmi vero_id vero_conv oly_anon_id oly_enc_id _openstat wickedid __s rb_clickid s_cid mkt_tok epik ef_id scid si spm scm _branch_match_id mibextid __cft__ __tn__ fb_action_ids fb_action_types fb_source cmpid'.split(' ');
+function isTrack(k){ k=k.toLowerCase(); if(/^(utm_|mtm_|pk_|hsa_|ga_|matomo_)/.test(k)) return true; return TRACK_PARAMS.indexOf(k)>-1; }
+function cleanUrl(){
+  var raw=document.getElementById('clIn').value.trim(), out=document.getElementById('clOut'), rem=document.getElementById('clRemoved');
+  if(!raw){ out.textContent='paste a URL first'; rem.textContent=''; return; }
+  var u; try{ u=new URL(raw.indexOf('://')>-1?raw:'https://'+raw); }catch(e){ out.textContent='\u26a0 not a valid URL'; rem.textContent=''; return; }
+  var removed=[], keys=[]; u.searchParams.forEach(function(v,k){ keys.push(k); });
+  keys.forEach(function(k){ if(isTrack(k)){ u.searchParams.delete(k); removed.push(k); } });
+  out.textContent = u.toString();
+  rem.textContent = removed.length ? 'stripped '+removed.length+': '+removed.join(', ') : 'no tracking params found — already clean';
+}
+
+// ---------- magic identifier ----------
+function luhn(d){ var sum=0,alt=false; for(var i=d.length-1;i>=0;i--){ var n=+d[i]; if(alt){ n*=2; if(n>9)n-=9; } sum+=n; alt=!alt; } return sum%10===0; }
+function entropy(s){ var m={},n=s.length,H=0; for(var i=0;i<n;i++) m[s[i]]=(m[s[i]]||0)+1; for(var k in m){ var p=m[k]/n; H-=p*Math.log2(p); } return H; }
+function identify(){
+  var s=document.getElementById('mgIn').value.trim(), out=document.getElementById('mgOut');
+  if(!s){ out.textContent='paste something first'; return; }
+  var h=[];
+  if(s.split('.').length===3 && /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*$/.test(s)) h.push(['JWT token','open the JWT tab to decode it']);
+  if(/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s)) h.push(['UUID','a unique identifier']);
+  if(/^[0-9a-f]{32}$/i.test(s)) h.push(['MD5 or NTLM hash','32 hex characters']);
+  if(/^[0-9a-f]{40}$/i.test(s)) h.push(['SHA-1 hash','40 hex characters']);
+  if(/^[0-9a-f]{64}$/i.test(s)) h.push(['SHA-256 hash','64 hex characters']);
+  if(/^[0-9a-f]{128}$/i.test(s)) h.push(['SHA-512 hash','128 hex characters']);
+  if(/^\$2[aby]\$\d\d\$[.\/A-Za-z0-9]{53}$/.test(s)) h.push(['bcrypt hash','a stored password hash']);
+  if(/^(\d{1,3}\.){3}\d{1,3}$/.test(s)) h.push(['IPv4 address','']);
+  if(s.indexOf(':')>-1 && /^([0-9a-f]{0,4}:){2,7}[0-9a-f]{0,4}$/i.test(s)) h.push(['IPv6 address','']);
+  if(/^([0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(s)) h.push(['MAC address','a network hardware id']);
+  if(/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s)) h.push(['email address','']);
+  if(/^https?:\/\//i.test(s)) h.push(['URL','check it in the SITE tab']);
+  var dg=s.replace(/[\s-]/g,''); if(/^\d{13,19}$/.test(dg) && luhn(dg)) h.push(['possible payment-card number','passes the Luhn checksum']);
+  if(/^\d{10}$/.test(s)) h.push(['Unix timestamp (seconds)','convert it in the TIME tab']);
+  if(/^\d{13}$/.test(s)) h.push(['Unix timestamp (ms)','convert it in the TIME tab']);
+  if(/^[A-Za-z0-9+/]+={0,2}$/.test(s) && s.length%4===0 && s.length>=8) h.push(['Base64','decode it in the DECODE tab']);
+  if(/^[0-9a-f\s]+$/i.test(s) && s.replace(/\s/g,'').length%2===0 && s.replace(/\s/g,'').length>=8) h.push(['Hex data','decode it in the DECODE tab']);
+  if(/^[01\s]{8,}$/.test(s)) h.push(['Binary','decode it in the DECODE tab']);
+  var H=entropy(s);
+  var head='<div style="font-size:12px;color:rgba(46,230,107,0.7);margin-bottom:6px">entropy: '+H.toFixed(2)+' bits/char (higher = more random-looking)</div>';
+  if(!h.length) h.push(['no known format matched','could be plain text, a custom id, or encrypted data']);
+  out.innerHTML = head + h.map(function(x){return fRow('ok',x[0],x[1]);}).join('');
+}
+</script>
+</body>
+</html>
