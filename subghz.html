@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sub-GHz Analyzer</title>
+<meta name="theme-color" content="#0a0f0a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,6 25,11 25,21 16,26 7,21 7,11' fill='none' stroke='%232ee66b' stroke-width='2.5'/%3E%3Ccircle cx='27.5' cy='16' r='3' fill='%232ee66b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+  :root { color-scheme: dark; --grn:#2ee66b; --bg:#0a0f0a; }
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:'JetBrains Mono', ui-monospace, Menlo, monospace;
+    background:var(--bg); color:#e8f5e9; min-height:100vh; padding:20px 16px 48px;
+    background-image:linear-gradient(rgba(46,230,107,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(46,230,107,0.05) 1px, transparent 1px);
+    background-size:38px 38px;
+  }
+  .wrap { max-width:640px; margin:0 auto; }
+  .term-line { text-align:center; font-size:13px; color:rgba(46,230,107,0.7); margin-bottom:6px; }
+  h1 { font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:24px; text-align:center; letter-spacing:1px; color:#f4fff7; }
+  .sub { text-align:center; font-size:11px; letter-spacing:2px; color:rgba(232,245,233,0.45); margin:6px 0 18px; }
+  label { display:block; font-size:11px; letter-spacing:1px; color:rgba(46,230,107,0.7); margin:14px 0 6px; }
+  textarea { width:100%; min-height:80px; background:#0d140e; border:1px solid rgba(46,230,107,0.22); border-radius:10px; color:#e8f5e9; font-family:'JetBrains Mono', monospace; font-size:12px; padding:12px 14px; resize:vertical; }
+  textarea:focus { outline:none; border-color:var(--grn); }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .btn { flex:1 1 auto; min-width:110px; text-align:center; font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:700; letter-spacing:.5px; padding:12px 10px; background:var(--grn); color:#04120a; border:none; border-radius:10px; cursor:pointer; }
+  .btn.ghost { background:#16261a; color:var(--grn); border:1px solid rgba(46,230,107,0.3); }
+  .btn:active { filter:brightness(.9); }
+  input[type=file] { display:none; }
+  .card { background:#0d140e; border:1px solid rgba(46,230,107,0.2); border-radius:12px; padding:14px 16px; margin-top:16px; }
+  .card h2 { font-family:'Space Grotesk',sans-serif; font-size:13px; letter-spacing:1px; color:var(--grn); margin-bottom:10px; }
+  .summary { background:rgba(46,230,107,0.07); border:1px solid rgba(46,230,107,0.3); border-radius:12px; padding:14px 16px; margin-top:16px; font-size:13.5px; line-height:1.6; color:#d6f7e2; }
+  .verdict { border-radius:12px; padding:13px 16px; margin-top:16px; font-size:13.5px; line-height:1.55; font-weight:500; }
+  .v-fixed { background:rgba(230,99,46,0.12); border:1px solid rgba(230,99,46,0.45); color:#f3c0a8; }
+  .v-roll { background:rgba(46,230,107,0.1); border:1px solid rgba(46,230,107,0.4); color:#cdf3da; }
+  .v-unk { background:rgba(230,195,46,0.1); border:1px solid rgba(230,195,46,0.4); color:#f0e4ad; }
+  .kv { display:flex; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid rgba(46,230,107,0.12); font-size:13px; }
+  .kv:last-child { border-bottom:none; }
+  .kv .k { color:rgba(46,230,107,0.75); }
+  .kv .v { color:#f4fff7; text-align:right; word-break:break-all; }
+  .scroll { overflow-x:auto; border:1px solid rgba(46,230,107,0.18); border-radius:10px; background:#070b08; }
+  canvas { display:block; }
+  .zoomrow { display:flex; align-items:center; gap:12px; margin-top:10px; font-size:11px; color:rgba(46,230,107,0.7); }
+  input[type=range] { flex:1; accent-color:var(--grn); }
+  .scheme { margin-top:10px; }
+  .scheme .nm { font-size:11px; letter-spacing:1px; color:rgba(46,230,107,0.8); margin-bottom:4px; }
+  .bits { font-size:12px; word-break:break-all; color:#bdf5cf; background:#070b08; border:1px dashed rgba(46,230,107,0.3); border-radius:8px; padding:10px 12px; }
+  .hint { font-size:11px; color:rgba(232,245,233,0.5); line-height:1.6; margin-top:10px; }
+  .hint b { color:rgba(46,230,107,0.7); }
+  .tag { display:inline-block; font-size:10px; font-weight:700; letter-spacing:1px; padding:3px 8px; border-radius:6px; background:#16261a; color:var(--grn); border:1px solid rgba(46,230,107,0.3); margin-left:6px; }
+  details { margin-top:16px; background:#0d140e; border:1px solid rgba(46,230,107,0.18); border-radius:12px; padding:14px 16px; }
+  summary { cursor:pointer; font-family:'Space Grotesk',sans-serif; font-size:13px; letter-spacing:1px; color:var(--grn); font-weight:700; }
+  .diff b { color:#f0b89e; }
+  .foot { text-align:center; font-size:11px; color:rgba(232,245,233,0.3); margin-top:26px; letter-spacing:2px; }
+  .err { color:#f0b89e; }
+  code { color:#7fd8ff; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="term-line">root@tony:~$ ./subghz --re<span style="color:var(--grn)">_</span></div>
+  <h1>SUB-GHZ ANALYZER</h1>
+  <div class="sub">CAPTURE · VISUALIZE · REVERSE-ENGINEER</div>
+
+  <label>LOAD A .SUB FILE OR PASTE ITS CONTENTS</label>
+  <textarea id="in" placeholder="paste the contents of a Flipper .sub file here..."></textarea>
+  <div class="btns">
+    <label class="btn ghost" for="file">📁 CHOOSE .SUB FILE</label>
+    <input type="file" id="file">
+    <button class="btn ghost" onclick="loadSample()">LOAD SAMPLE</button>
+    <button class="btn" onclick="analyze()">ANALYZE</button>
+  </div>
+
+  <div id="out"></div>
+
+  <details id="cmp">
+    <summary>⇄ COMPARE TWO CAPTURES (fixed vs rolling test)</summary>
+    <div class="hint">The real way to tell a fixed code from a rolling one: capture the <b>same button twice</b> (two separate presses) and compare. Identical = fixed &amp; replayable. Different = rolling / encrypted.</div>
+    <label>CAPTURE A</label>
+    <textarea id="aIn" placeholder="paste press #1 .sub..."></textarea>
+    <div class="btns"><label class="btn ghost" for="aFile">📁 FILE A</label><input type="file" id="aFile"></div>
+    <label>CAPTURE B</label>
+    <textarea id="bIn" placeholder="paste press #2 .sub..."></textarea>
+    <div class="btns"><label class="btn ghost" for="bFile">📁 FILE B</label><input type="file" id="bFile"></div>
+    <div class="btns"><button class="btn" onclick="compare()">COMPARE</button></div>
+    <div id="cmpOut"></div>
+  </details>
+
+  <div class="foot">// TONY'S LAB · RF DECODE · 100% LOCAL //</div>
+</div>
+
+<script>
+var zoomVal=25, lastRaw=null;
+
+hookFile('file','in', analyze);
+hookFile('aFile','aIn', null);
+hookFile('bFile','bIn', null);
+function hookFile(fid, tid, cb){
+  document.getElementById(fid).addEventListener('change', function(e){
+    var f=e.target.files[0]; if(!f) return; var r=new FileReader();
+    r.onload=function(){ document.getElementById(tid).value=r.result; if(cb)cb(); };
+    r.readAsText(f);
+  });
+}
+
+// ---------- parsing ----------
+function parseSub(text){
+  var o={raw:null, fields:{}}; var lines=text.split(/\r?\n/), rawParts=[];
+  for(var i=0;i<lines.length;i++){ var line=lines[i], c=line.indexOf(':'); if(c<0) continue;
+    var k=line.slice(0,c).trim(), v=line.slice(c+1).trim();
+    if(k==='RAW_Data'){ rawParts.push(v); } else o.fields[k]=v; }
+  if(rawParts.length){ o.raw=rawParts.join(' ').trim().split(/\s+/).map(Number).filter(function(n){return !isNaN(n);}); }
+  return o;
+}
+function presetName(p){
+  var m={'FuriHalSubGhzPresetOok270Async':'OOK 270 kHz (AM, narrow)','FuriHalSubGhzPresetOok650Async':'OOK 650 kHz (AM, wide)','FuriHalSubGhzPreset2FSKDev238Async':'2-FSK, 2.38 kHz dev','FuriHalSubGhzPreset2FSKDev476Async':'2-FSK, 4.76 kHz dev','FuriHalSubGhzPresetMSK99_97KbAsync':'MSK ~100 kbit','FuriHalSubGhzPresetGFSK9_99KbAsync':'GFSK ~10 kbit','FuriHalSubGhzPresetCustom':'custom preset'};
+  return m[p]||p||'unknown';
+}
+function isOok(p){ return /Ook/i.test(p||''); }
+function fmtFreq(hz){ return hz?(hz/1e6).toFixed(5).replace(/0+$/,'').replace(/\.$/,'')+' MHz':'unknown'; }
+
+function bandInfo(hz){
+  if(!hz) return 'unknown band';
+  var m=hz/1e6;
+  var bands=[
+    [300,348,'300–348 MHz ISM — US car fobs, some gates/TPMS'],
+    [314,316,'315 MHz ISM (North America) — car remotes, garage, TPMS'],
+    [386,392,'390 MHz — some gate/garage remotes'],
+    [417,419,'418 MHz — older UK/EU remotes'],
+    [433.05,434.79,'433 MHz ISM / LPD433 — the big one: remotes, sensors, weather stations, doorbells (overlaps 70cm ham 420–450)'],
+    [462,467,'FRS/GMRS voice band — two-way radios (voice, not data)'],
+    [868,868.6,'868 MHz ISM (Europe) — alarms, smart home, LoRa'],
+    [902,928,'902–928 MHz ISM (US) — LoRa, smart meters, some remotes'],
+    [315,315,'315 MHz ISM']
+  ];
+  for(var i=0;i<bands.length;i++){ if(m>=bands[i][0] && m<=bands[i][1]) return bands[i][2]; }
+  if(m>=420 && m<=450) return '70cm amateur (ham) band — licensed; also overlaps 433 ISM';
+  return m.toFixed(3)+' MHz — not a common consumer band in my table';
+}
+
+// ---------- RAW analysis ----------
+function topWidths(widths){
+  var buckets={}; widths.forEach(function(w){ if(w>60000) return; var b=Math.round(w/25)*25; buckets[b]=(buckets[b]||0)+1; });
+  var arr=Object.keys(buckets).map(function(k){return [+k,buckets[k]];}).sort(function(a,b){return b[1]-a[1];});
+  if(!arr.length) return [];
+  var first=arr[0][0], second=null;
+  for(var i=1;i<arr.length;i++){ if(Math.abs(arr[i][0]-first) > first*0.5){ second=arr[i][0]; break; } }
+  return [first,second].filter(function(x){return x!=null;}).sort(function(a,b){return a-b;});
+}
+function stats(arr){ if(!arr.length) return {mean:0,sd:0,n:0}; var m=arr.reduce(function(a,b){return a+b;},0)/arr.length; var v=arr.reduce(function(a,b){return a+(b-m)*(b-m);},0)/arr.length; return {mean:Math.round(m),sd:Math.round(Math.sqrt(v)),n:arr.length}; }
+
+function splitFrames(raw, longW){
+  var thresh=Math.max((longW||500)*4, 2500), frames=[], cur=[];
+  for(var i=0;i<raw.length;i++){
+    cur.push(raw[i]);
+    if(raw[i]<0 && Math.abs(raw[i])>=thresh){ if(cur.length>4) frames.push(cur); cur=[]; }
+  }
+  if(cur.length>4) frames.push(cur);
+  return frames.length?frames:[raw];
+}
+function decodePWM(frame, shortW, longW, invert){
+  if(!shortW||!longW) return '';
+  var bits='';
+  for(var j=0;j+1<frame.length;j+=2){
+    var hi=Math.abs(frame[j]), lo=Math.abs(frame[j+1]);
+    if(hi>longW*3 || lo>longW*3) continue;
+    var one = hi>lo; if(invert) one=!one;
+    bits += one?'1':'0';
+  }
+  return bits;
+}
+function resample(frame, te){ var s=[]; for(var i=0;i<frame.length;i++){ var c=Math.round(Math.abs(frame[i])/te); if(c<1)c=1; if(c>4000)continue; var lv=frame[i]>0?1:0; for(var j=0;j<c;j++) s.push(lv); } return s; }
+function decodeManchester(frame, te){
+  var s=resample(frame, te), bits='';
+  for(var i=0;i+1<s.length;i+=2){ var a=s[i],b=s[i+1]; if(a===0&&b===1)bits+='1'; else if(a===1&&b===0)bits+='0'; else { bits=''; break; } }
+  return bits;
+}
+function binToHex(bin){ if(!bin) return ''; var b=bin; while(b.length%4)b='0'+b; var out=''; for(var i=0;i<b.length;i+=4)out+=parseInt(b.slice(i,i+4),2).toString(16); return out.toUpperCase(); }
+function hexToBin(hex, bits){ var clean=hex.replace(/[^0-9a-fA-F]/g,''),out=''; for(var i=0;i<clean.length;i++)out+=parseInt(clean[i],16).toString(2).padStart(4,'0'); if(bits){var b=+bits;if(b>0&&b<=out.length)out=out.slice(out.length-b);} return out; }
+function grp(b){ return b.replace(/(.{8})/g,'$1 ').trim(); }
+
+function analyzeRaw(raw){
+  var n=raw.length, total=0, widths=[], shorts=[], longs=[];
+  for(var i=0;i<n;i++){ var a=Math.abs(raw[i]); total+=a; widths.push(a); }
+  var peaks=topWidths(widths), shortW=peaks[0]||0, longW=peaks[1]||shortW;
+  widths.forEach(function(w){ if(Math.abs(w-shortW)<shortW*0.3) shorts.push(w); else if(longW&&Math.abs(w-longW)<longW*0.3) longs.push(w); });
+  var frames=splitFrames(raw, longW);
+  // decode each frame (primary PWM) and check consistency
+  var frameHex=frames.map(function(f){ return binToHex(decodePWM(f, shortW, longW, false)); });
+  var canonical=frames[0];
+  // pick the frame giving the most bits as canonical
+  var best=0, bestLen=0;
+  frames.forEach(function(f,ix){ var l=decodePWM(f,shortW,longW,false).length; if(l>bestLen){bestLen=l;best=ix;} });
+  canonical=frames[best];
+  var consistent = frameHex.every(function(h){ return h===frameHex[0]; }) && frameHex[0]!=='';
+  var schemes={
+    pwm: decodePWM(canonical, shortW, longW, false),
+    pwmInv: decodePWM(canonical, shortW, longW, true),
+    manch: decodeManchester(canonical, shortW)
+  };
+  return {
+    n:n, totalMs:total/1000, shortW:shortW, longW:longW,
+    sStat:stats(shorts), lStat:stats(longs),
+    frames:frames.length, frameHex:frameHex, consistent:consistent,
+    schemes:schemes,
+    primaryBits:schemes.pwm, primaryHex:binToHex(schemes.pwm), bitCount:schemes.pwm.length
+  };
+}
+
+function protocolGuess(bitCount, te){
+  if(!bitCount) return 'no clean bit count — may be Manchester, FSK, or noisy.';
+  var g=[];
+  if(bitCount===24 && te>=300 && te<=500) g.push('Princeton PT2262 / EV1527 (24-bit OOK, very common)');
+  if(bitCount===24) g.push('generic 24-bit fixed code (remotes, outlets)');
+  if(bitCount===12) g.push('CAME / older 12-bit gate remote');
+  if(bitCount===18) g.push('Nice FloR 18-bit');
+  if(bitCount>=64 && bitCount<=72) g.push('KeeLoq-style (66–67 bit) — likely ROLLING code');
+  if(bitCount===32) g.push('possible 32-bit fixed or counter');
+  return g.length?g.join(' · '):bitCount+' bits — no exact match in my table; compare timing/length against known chips.';
+}
+function replayForProto(p){
+  var fixed=['Princeton','CAME','NICE_FLO','Holtek','EV1527','Linear','Chamberlain','Hormann','Ansonic','Megacode'];
+  var roll=['KeeLoq','Star_Line','Security+','Security+ 2.0','Alutech_at_4n','Nice_Smilo','Faac_SLH'];
+  for(var i=0;i<fixed.length;i++) if(p.toLowerCase().indexOf(fixed[i].toLowerCase())>-1) return 'fixed';
+  for(var j=0;j<roll.length;j++) if(p.toLowerCase().indexOf(roll[j].toLowerCase())>-1) return 'rolling';
+  return 'unknown';
+}
+
+// ---------- main ----------
+function analyze(){
+  var text=document.getElementById('in').value.trim(), out=document.getElementById('out');
+  if(!text){ out.innerHTML='<div class="summary err">Paste a .sub file or choose one first.</div>'; return; }
+  var d=parseSub(text), f=d.fields, freq=fmtFreq(f.Frequency), preset=presetName(f.Preset), proto=f.Protocol||'unknown';
+  var keyField=f.Key;
+  if(!keyField){ for(var kk in f){ if(kk==='Frequency'||kk==='Bit'||kk==='TE'||kk==='Version') continue; var vv=(f[kk]||'').trim(); if(/^([0-9a-fA-F]{2}[\s:]){1,}[0-9a-fA-F]{2}$|^([0-9a-fA-F]{2}){2,}$/.test(vv)){ keyField=vv; break; } } }
+  var html='';
+
+  if(d.raw && d.raw.length){
+    var r=analyzeRaw(d.raw); lastRaw=d.raw;
+    html += '<div class="summary">'+ summaryText(freq, f.Preset, proto, r) +'</div>';
+    html += verdictRaw(r);
+    html += '<div class="card"><h2>📡 BAND</h2><div class="hint" style="margin-top:0;font-size:12.5px;color:#d6f7e2">'+bandInfo(+f.Frequency)+'</div></div>';
+    html += '<div class="card"><h2>CAPTURE DETAILS</h2>'+
+      kv('Frequency', freq)+kv('Modulation', preset)+kv('Protocol', proto+' <span class="tag">RAW</span>')+
+      kv('Timing edges', r.n.toLocaleString())+kv('Total duration', r.totalMs.toFixed(1)+' ms')+
+      kv('Base timing (TE)', r.shortW+' µs')+
+      kv('Short pulse', r.sStat.mean+' µs ±'+r.sStat.sd+' (jitter)')+
+      kv('Long pulse', r.lStat.mean+' µs ±'+r.lStat.sd)+
+      kv('Frames (repeats)', r.frames+(r.consistent?' — identical ✓':(r.frames>1?' — differ ⚠':'')))+'</div>';
+    html += '<div class="card"><h2>WAVEFORM</h2><div class="scroll"><canvas id="wave" height="150"></canvas></div>'+
+      '<div class="zoomrow"><span>ZOOM</span><input type="range" id="zoom" min="4" max="120" value="'+zoomVal+'"><span id="zlbl"></span></div>'+
+      '<div class="hint">High = transmitter ON, low = OFF. Scroll sideways for the whole burst.</div></div>';
+    html += '<div class="card"><h2>PULSE-WIDTH HISTOGRAM</h2><canvas id="hist" height="120"></canvas>'+
+      '<div class="hint">Peaks = the signal\'s symbol lengths. Two clean peaks → classic OOK.</div></div>';
+    html += '<div class="card"><h2>DECODE — 3 INTERPRETATIONS</h2>'+
+      schemeBlock('PWM (long pulse = 1)', r.schemes.pwm)+
+      schemeBlock('PWM inverted (long pulse = 0)', r.schemes.pwmInv)+
+      schemeBlock('Manchester (experimental)', r.schemes.manch)+
+      '<div class="hint">Most fixed-code remotes are PWM. If none look right, it may be Manchester, FSK, or a rolling code. Pick the one whose bit count matches a known protocol.</div></div>';
+    html += '<div class="card"><h2>🔍 PROTOCOL GUESS</h2><div class="hint" style="margin-top:0;font-size:12.5px;color:#d6f7e2">'+protocolGuess(r.bitCount, r.shortW)+'</div></div>';
+  } else if(keyField){
+    var verdict=replayForProto(proto), keyBin=hexToBin(keyField, f.Bit);
+    html += '<div class="summary">'+summaryDecoded(freq, f, proto)+'</div>';
+    html += verdictDecoded(verdict, proto);
+    html += '<div class="card"><h2>📡 BAND</h2><div class="hint" style="margin-top:0;font-size:12.5px;color:#d6f7e2">'+bandInfo(+f.Frequency)+'</div></div>';
+    html += '<div class="card"><h2>DECODED KEY</h2>'+kv('Frequency',freq)+kv('Modulation',preset)+kv('Protocol',proto)+
+      (f.Bit?kv('Bits',f.Bit):'')+(f.TE?kv('TE (base timing)',f.TE+' µs'):'')+kv('Code (hex)',keyField.replace(/\s+/g,' '))+'</div>';
+    html += '<div class="card"><h2>CODE IN BINARY</h2><div class="bits">'+grp(keyBin)+'</div>'+
+      '<div class="hint">For fixed codes, the trailing bits are often the <b>button</b> and the leading bits the <b>address/ID</b>. Capture different buttons and diff them to find which bits move.</div></div>';
+    html += '<div class="card"><h2>WHAT IS '+proto.toUpperCase()+'?</h2><div class="hint" style="margin-top:0;font-size:12.5px;color:#d6f7e2">'+protoInfo(proto)+'</div></div>';
+    if(f.Sn||f.Cnt||f.Btn){ html += '<div class="card"><h2>EXTRA FIELDS</h2>'+(f.Sn?kv('Serial (Sn)',f.Sn):'')+(f.Cnt?kv('Counter (Cnt)',f.Cnt):'')+(f.Btn?kv('Button (Btn)',f.Btn):'')+'<div class="hint">A <b>counter</b> that climbs each press = rolling code.</div></div>'; }
+  } else if((f.Filetype||'').toLowerCase().indexOf('flipper subghz')>-1 || f.Frequency){
+    html += '<div class="summary">This is a Flipper SubGhz file, but it has no <code>RAW_Data</code> and no hex code field I could auto-read. Everything in the file is listed below — if the code sits under an unusual field name, send it to Tony and he\'ll wire it in.</div>';
+    html += '<div class="card"><h2>📡 BAND</h2><div class="hint" style="margin-top:0;font-size:12.5px;color:#d6f7e2">'+bandInfo(+f.Frequency)+'</div></div>';
+    html += '<div class="card"><h2>ALL FIELDS IN THIS FILE</h2>'+Object.keys(f).map(function(k){return kv(k, f[k]);}).join('')+'</div>';
+  } else {
+    html='<div class="summary err">This doesn\'t look like a Flipper .sub file. It should start with <b>Filetype: Flipper SubGhz ...</b> and contain RAW_Data or a Key.</div>';
+  }
+
+  out.innerHTML=html;
+  if(d.raw && d.raw.length){ drawWave(d.raw); drawHist(d.raw); document.getElementById('zoom').addEventListener('input', function(e){ zoomVal=+e.target.value; drawWave(lastRaw); }); }
+}
+
+function schemeBlock(name, bits){
+  if(!bits) return '<div class="scheme"><div class="nm">'+name+'</div><div class="bits" style="color:rgba(232,245,233,0.4)">— no clean decode —</div></div>';
+  return '<div class="scheme"><div class="nm">'+name+' · '+bits.length+' bits · 0x'+binToHex(bits)+'</div><div class="bits">'+grp(bits)+'</div></div>';
+}
+
+function verdictRaw(r){
+  if(r.frames>1 && r.consistent)
+    return '<div class="verdict v-unk"><b>Replay risk: unknown from one capture.</b> This burst repeats '+r.frames+' identical frames (normal for one button press — both fixed AND rolling remotes repeat per press). To know for sure, use <b>Compare two captures</b> below: capture the same button twice and diff them.</div>';
+  return '<div class="verdict v-unk"><b>Replay risk: unknown from one capture.</b> To tell a fixed (replayable) code from a rolling one, capture the same button <b>twice</b> and use Compare below — identical presses = fixed, changing presses = rolling.</div>';
+}
+function verdictDecoded(v, proto){
+  if(v==='fixed') return '<div class="verdict v-fixed"><b>⚠ Fixed code — replayable.</b> '+proto+' sends the same code every press, so a captured signal can be re-transmitted. That\'s the weakness in these remotes.</div>';
+  if(v==='rolling') return '<div class="verdict v-roll"><b>🔒 Rolling code — not a simple replay.</b> '+proto+' changes every press (counter + crypto). You can read it, but replaying an old capture won\'t work — by design.</div>';
+  return '<div class="verdict v-unk"><b>Replay risk: depends on the protocol.</b> If '+proto+' is fixed-code it\'s replayable; if it rolls, it isn\'t. Compare two presses to confirm.</div>';
+}
+
+function summaryText(freq, preset, proto, r){
+  var mod=isOok(preset)?'OOK (on-off keying) — simple AM':'FSK/other modulation';
+  var kind=(r.shortW&&r.longW&&r.longW>r.shortW*1.4)?'Two pulse widths (~'+r.shortW+' / '+r.longW+' µs) → a <b>PWM</b> signal, the style of most garage/gate remotes and 433 fobs.':'Pulse widths don\'t split cleanly in two — possibly Manchester, FSK, or a rolling code.';
+  return '<b>'+freq+'</b>, '+mod+'. <b>'+r.n.toLocaleString()+'</b> edges over <b>'+r.totalMs.toFixed(1)+' ms</b>, in <b>'+r.frames+'</b> frame'+(r.frames>1?'s':'')+'. '+kind+(r.primaryHex?' Best decode: <b>'+r.bitCount+' bits → 0x'+r.primaryHex+'</b>.':'');
+}
+function summaryDecoded(freq, f, proto){ return 'A <b>decoded</b> capture — the Flipper already recognized the protocol. <b>'+freq+'</b>, <b>'+proto+'</b>'+(f.Bit?', '+f.Bit+' bits':'')+'. Key shown below in hex and binary.'; }
+
+function protoInfo(p){
+  var m={'Princeton':'PT2262-family fixed-code OOK. 24-bit, used in cheap remotes, doorbells, outlets. Fixed = replayable.','CAME':'Italian gate opener. Fixed OOK, 12/24-bit, replayable.','NICE_FLO':'Nice FloR gate remotes; non-rolling versions are fixed OOK, replayable.','Holtek':'Holtek HT6P20 encoders — fixed-code OOK in remotes and alarms.','KeeLoq':'ROLLING code — each press differs. Readable but not simply replayable; that\'s the security.','Star_Line':'Car alarm protocol — typically rolling.','EV1527':'Ubiquitous learning-code OOK chip, 24-bit, fixed per device — backbone of countless 433 remotes/sensors.','Security+ 2.0':'Chamberlain/LiftMaster rolling code — not replayable.'};
+  return m[p]||'A protocol the Flipper recognized. Fixed codes replay; rolling codes (KeeLoq etc.) differ each press by design.';
+}
+
+// ---------- compare ----------
+function canonicalOf(text){
+  var d=parseSub(text), f=d.fields;
+  if(d.raw && d.raw.length){ var r=analyzeRaw(d.raw); return {hex:r.primaryHex, bits:r.primaryBits, freq:fmtFreq(f.Frequency), proto:f.Protocol||'RAW'}; }
+  if(f.Key){ var bits=hexToBin(f.Key,f.Bit); return {hex:binToHex(bits), bits:bits, freq:fmtFreq(f.Frequency), proto:f.Protocol||'?'}; }
+  return null;
+}
+function compare(){
+  var a=canonicalOf(document.getElementById('aIn').value.trim());
+  var b=canonicalOf(document.getElementById('bIn').value.trim());
+  var o=document.getElementById('cmpOut');
+  if(!a||!b){ o.innerHTML='<div class="verdict v-unk">Need a valid capture in both A and B.</div>'; return; }
+  var html='<div class="card"><h2>RESULT</h2>'+kv('A',a.proto+' · 0x'+(a.hex||'?'))+kv('B',b.proto+' · 0x'+(b.hex||'?'));
+  if(a.hex && a.hex===b.hex){
+    html+='</div><div class="verdict v-fixed"><b>⚠ IDENTICAL → FIXED CODE.</b> Both presses produced the same code, so this remote is replayable — a captured signal re-sends fine. Classic weakness of cheap fixed-code remotes.</div>';
+  } else {
+    var diff=bitDiff(a.bits,b.bits);
+    html+=kv('Bits changed', diff.changed+' of '+diff.len)+'</div>'+
+      '<div class="verdict v-roll"><b>🔒 DIFFERENT → ROLLING / ENCRYPTED.</b> The two presses don\'t match ('+diff.changed+' bits changed), so this isn\'t a simple replay — it rolls or encrypts each press by design.</div>'+
+      '<div class="card diff"><h2>BIT DIFF</h2><div class="bits">'+diff.marked+'</div><div class="hint">Changed bits in <b>orange</b>. If only a small tail changes it may be a counter; if most bits scramble, it\'s encrypted (KeeLoq-style).</div></div>';
+  }
+  o.innerHTML=html;
+}
+function bitDiff(a,b){
+  var len=Math.max(a.length,b.length), changed=0, marked='';
+  for(var i=0;i<len;i++){ var ca=a[i]||'·', cb=b[i]||'·'; if(ca!==cb){ changed++; marked+='<b>'+cb+'</b>'; } else marked+=cb; if((i+1)%8===0) marked+=' '; }
+  return {len:len, changed:changed, marked:marked.trim()};
+}
+
+// ---------- drawing ----------
+function drawWave(raw){
+  var cv=document.getElementById('wave'); if(!cv) return;
+  var cont=cv.parentElement, usPerPx=130-zoomVal; if(usPerPx<2)usPerPx=2;
+  var zl=document.getElementById('zlbl'); if(zl) zl.textContent=usPerPx+' µs/px';
+  var total=0; for(var i=0;i<raw.length;i++) total+=Math.abs(raw[i]);
+  var w=Math.max(cont.clientWidth-2, Math.ceil(total/usPerPx)), h=150; cv.width=w; cv.height=h;
+  var ctx=cv.getContext('2d'); ctx.fillStyle='#070b08'; ctx.fillRect(0,0,w,h);
+  var hi=28, lo=118, x=0;
+  ctx.strokeStyle='rgba(46,230,107,0.15)'; ctx.beginPath(); ctx.moveTo(0,(hi+lo)/2); ctx.lineTo(w,(hi+lo)/2); ctx.stroke();
+  ctx.strokeStyle='#2ee66b'; ctx.lineWidth=2; ctx.beginPath();
+  var level=raw[0]>0?hi:lo; ctx.moveTo(0,level);
+  for(var k=0;k<raw.length;k++){ var seg=Math.abs(raw[k])/usPerPx, lv=raw[k]>0?hi:lo; if(lv!==level){ ctx.lineTo(x,lv); level=lv; } ctx.lineTo(x+seg,lv); x+=seg; }
+  ctx.stroke();
+}
+function drawHist(raw){
+  var cv=document.getElementById('hist'); if(!cv) return;
+  var cont=cv.parentElement, w=cont.clientWidth-32, h=120; cv.width=w; cv.height=h;
+  var ctx=cv.getContext('2d'); ctx.fillStyle='#070b08'; ctx.fillRect(0,0,w,h);
+  var buckets={}, maxW=0;
+  raw.forEach(function(v){ var a=Math.abs(v); if(a>5000)return; var b=Math.round(a/50)*50; buckets[b]=(buckets[b]||0)+1; if(b>maxW)maxW=b; });
+  var keys=Object.keys(buckets).map(Number).sort(function(a,b){return a-b;}); if(!keys.length) return;
+  var maxCount=Math.max.apply(null, keys.map(function(k){return buckets[k];}));
+  var bw=Math.max(2, Math.floor(w/keys.length)-1);
+  keys.forEach(function(k,i){ var bh=(buckets[k]/maxCount)*(h-24), x=i*(bw+1), y=h-bh-16; ctx.fillStyle='#2ee66b'; ctx.fillRect(x,y,bw,bh); });
+  ctx.fillStyle='rgba(232,245,233,0.5)'; ctx.font='10px monospace'; ctx.fillText('0 µs',2,h-3); ctx.fillText(maxW+' µs',w-46,h-3);
+}
+function kv(k,v){ return '<div class="kv"><span class="k">'+k+'</span><span class="v">'+v+'</span></div>'; }
+
+function loadSample(){
+  document.getElementById('in').value=
+'Filetype: Flipper SubGhz RAW File\nVersion: 1\nFrequency: 433920000\nPreset: FuriHalSubGhzPresetOok650Async\nProtocol: RAW\n'+
+'RAW_Data: 350 -1050 350 -1050 1050 -350 350 -1050 1050 -350 1050 -350 350 -1050 1050 -350 350 -1050 350 -1050 1050 -350 1050 -350 350 -10500 350 -1050 350 -1050 1050 -350 350 -1050 1050 -350 1050 -350 350 -1050 1050 -350 350 -1050 350 -1050 1050 -350 1050 -350 350 -10500';
+  analyze();
+}
+</script>
+</body>
+</html>
