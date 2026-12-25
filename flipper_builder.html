@@ -67,6 +67,7 @@
   <div class="tabs">
     <button class="tab on" data-t="badusb">BadUSB Builder</button>
     <button class="tab" data-t="mjs">mJS Scaffold</button>
+    <button class="tab" data-t="ref">Reference</button>
   </div>
 
   <!-- ============== BADUSB ============== -->
@@ -83,6 +84,11 @@
             <option value="msg">Type a message (demo)</option>
             <option value="urlwin">Open a website — Windows (Run)</option>
             <option value="urlmac">Open a website — macOS (Spotlight)</option>
+            <option value="lockwin">Lock screen — Windows</option>
+            <option value="lockmac">Lock screen — macOS</option>
+            <option value="notepad">Open Notepad + leave a note — Windows</option>
+            <option value="sysinfo">Open System Info — Windows</option>
+            <option value="rickroll">Rickroll (open a video) — Windows</option>
           </select>
         </div>
         <div style="flex:0 0 auto">
@@ -156,6 +162,44 @@
     </div>
   </section>
 
+  <!-- ============== REFERENCE ============== -->
+  <section class="view" id="ref">
+    <div class="card">
+      <h3>Comments &amp; timing</h3>
+      <div class="note"><span class="k">REM</span> text — a comment, ignored when run<br>
+      <span class="k">DELAY</span> 500 — wait 500 ms<br>
+      <span class="k">DEFAULT_DELAY</span> 100 — wait this long before every command<br>
+      <span class="k">REPEAT</span> 3 — repeat the previous line 3 more times</div>
+    </div>
+    <div class="card">
+      <h3>Typing</h3>
+      <div class="note"><span class="k">STRING</span> text — types the text exactly as written<br>
+      <span class="k">STRINGLN</span> text — types the text, then presses Enter</div>
+    </div>
+    <div class="card">
+      <h3>Modifier keys (combine with a letter or key)</h3>
+      <div class="note"><span class="k">CTRL</span> / <span class="k">CONTROL</span>, <span class="k">ALT</span>, <span class="k">SHIFT</span>, <span class="k">GUI</span> / <span class="k">WINDOWS</span> (the Win/Cmd key)<br>
+      Examples: <span class="k">GUI r</span> (Run), <span class="k">CTRL c</span> (copy), <span class="k">CTRL ALT DELETE</span>, <span class="k">GUI SPACE</span> (Spotlight)</div>
+    </div>
+    <div class="card">
+      <h3>Named keys</h3>
+      <div class="note">ENTER, ESC, TAB, SPACE, BACKSPACE, DELETE, INSERT, HOME, END, PAGEUP, PAGEDOWN,
+      UP, DOWN, LEFT, RIGHT, CAPSLOCK, PRINTSCREEN, PAUSE, MENU, F1–F12</div>
+    </div>
+    <div class="card">
+      <h3>Device identity (optional, top of file)</h3>
+      <div class="note"><span class="k">ID</span> 1234:abcd Manufacturer:Product — custom USB VID:PID<br>
+      <span class="k">BLE_ID</span> AA:BB:CC:DD:EE:FF Name — identity in Bluetooth mode</div>
+    </div>
+    <div class="card">
+      <h3>Good to know</h3>
+      <div class="note">• Flipper uses <span style="color:var(--text)">extended Rubber Ducky syntax</span> — classic Ducky 1.0 scripts work.<br>
+      • It does <span style="color:var(--warn)">not</span> support loops or logic (<span class="k">WHILE</span>, <span class="k">IF</span>, <span class="k">VAR</span>, <span class="k">DEFINE</span>) — keep payloads linear.<br>
+      • Default keyboard layout is US English; change it in the BadUSB app's Config if your target differs.<br>
+      • Start with a <span class="k">DELAY</span> so the target is ready before typing begins.</div>
+    </div>
+  </section>
+
   <p style="margin-top:20px"><a class="back" href="toolkit.html">&larr; back to toolkit</a></p>
 </div>
 
@@ -200,7 +244,12 @@ var TPL={
   blank:'',
   msg:'REM Benign demo - types a message into the focused field\nDELAY 2000\nSTRING Keystroke injection test from Flipper BadKB\nENTER\nSTRING If you can read this, the device accepted external input.\n',
   urlwin:'REM Opens a website on a Windows machine you own\nDELAY 1500\nGUI r\nDELAY 500\nSTRING https://example.com\nENTER\n',
-  urlmac:'REM Opens a website on a Mac you own (via Spotlight)\nDELAY 1500\nGUI SPACE\nDELAY 500\nSTRING https://example.com\nENTER\n'
+  urlmac:'REM Opens a website on a Mac you own (via Spotlight)\nDELAY 1500\nGUI SPACE\nDELAY 500\nSTRING https://example.com\nENTER\n',
+  lockwin:'REM Locks a Windows PC you own\nGUI l\n',
+  lockmac:'REM Locks a Mac you own\nCTRL GUI q\n',
+  notepad:'REM Opens Notepad on your own PC and leaves a note\nDELAY 1500\nGUI r\nDELAY 500\nSTRING notepad\nENTER\nDELAY 1200\nSTRING Note left by my Flipper :)\n',
+  sysinfo:'REM Opens System Information on your own Windows PC\nDELAY 1500\nGUI r\nDELAY 500\nSTRING msinfo32\nENTER\n',
+  rickroll:'REM Harmless prank - opens a video in the browser (Windows)\nDELAY 1500\nGUI r\nDELAY 500\nSTRING https://www.youtube.com/watch?v=dQw4w9WgXcQ\nENTER\n'
 };
 document.getElementById('loadtpl').onclick=function(){
   duck.value=TPL[document.getElementById('tpl').value]||'';
