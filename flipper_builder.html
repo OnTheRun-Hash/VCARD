@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Flipper Builder</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0f0a; --panel:#0f1710; --panel2:#0c120d;
+    --green:#2ee66b; --dim:#7fae8c; --faint:#2a3a2e;
+    --text:#cfeFd8; --warn:#ffcf5c; --red:#ff5c5c;
+    --mono:'JetBrains Mono',monospace; --head:'Space Grotesk',sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--mono);
+    line-height:1.5;padding:0 0 60px}
+  header{border-bottom:1px solid var(--faint);padding:18px 20px;position:sticky;top:0;
+    background:rgba(10,15,10,.92);backdrop-filter:blur(6px);z-index:10}
+  h1{font-family:var(--head);font-size:20px;margin:0;color:var(--green);letter-spacing:.5px}
+  h1 .c{color:var(--dim);font-weight:500}
+  .sub{color:var(--dim);font-size:12px;margin-top:4px}
+  .wrap{max-width:860px;margin:0 auto;padding:0 20px}
+  .tabs{display:flex;gap:8px;margin:18px 0 14px;flex-wrap:wrap}
+  .tab{background:var(--panel);border:1px solid var(--faint);color:var(--dim);
+    font-family:var(--mono);font-size:13px;padding:8px 14px;border-radius:7px;cursor:pointer}
+  .tab.on{color:var(--green);border-color:var(--green);background:var(--panel2)}
+  .view{display:none}
+  .view.on{display:block}
+  .card{background:var(--panel);border:1px solid var(--faint);border-radius:10px;
+    padding:16px;margin-bottom:14px}
+  label{display:block;font-size:12px;color:var(--dim);margin:0 0 5px}
+  input[type=text],input[type=number],textarea,select{
+    width:100%;background:var(--panel2);border:1px solid var(--faint);color:var(--text);
+    font-family:var(--mono);font-size:13px;padding:9px 10px;border-radius:7px}
+  textarea{resize:vertical;line-height:1.55}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}
+  .row>div{flex:1;min-width:120px}
+  button.act{background:var(--green);color:#06120a;border:none;font-family:var(--mono);
+    font-weight:700;font-size:13px;padding:9px 14px;border-radius:7px;cursor:pointer}
+  button.ghost{background:var(--panel2);color:var(--green);border:1px solid var(--faint);
+    font-family:var(--mono);font-size:12px;padding:8px 11px;border-radius:7px;cursor:pointer}
+  button.ghost:hover{border-color:var(--green)}
+  .chipwrap{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 10px}
+  .note{font-size:11px;color:var(--dim)}
+  .banner{border:1px solid var(--faint);border-left:3px solid var(--warn);background:var(--panel2);
+    padding:10px 12px;border-radius:7px;font-size:12px;color:var(--warn);margin-bottom:14px}
+  .out{font-size:13px;min-height:220px;white-space:pre}
+  .flex{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  h3{font-family:var(--head);color:var(--green);font-size:14px;margin:0 0 10px;letter-spacing:.3px}
+  .k{color:var(--green)}
+  a.back{color:var(--dim);font-size:12px;text-decoration:none}
+  a.back:hover{color:var(--green)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>&gt; FLIPPER <span class="c">BUILDER</span></h1>
+    <div class="sub">payload &amp; script authoring — runs entirely in your browser, nothing uploaded</div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab on" data-t="badusb">BadUSB Builder</button>
+    <button class="tab" data-t="mjs">mJS Scaffold</button>
+  </div>
+
+  <!-- ============== BADUSB ============== -->
+  <section class="view on" id="badusb">
+    <div class="banner">For devices you own or are authorized to test. BadUSB types keystrokes into whatever is focused — treat it like handing someone your keyboard.</div>
+
+    <div class="card">
+      <h3>1 · Starter</h3>
+      <div class="row">
+        <div>
+          <label>Template</label>
+          <select id="tpl">
+            <option value="blank">Blank</option>
+            <option value="msg">Type a message (demo)</option>
+            <option value="urlwin">Open a website — Windows (Run)</option>
+            <option value="urlmac">Open a website — macOS (Spotlight)</option>
+          </select>
+        </div>
+        <div style="flex:0 0 auto">
+          <button class="act" id="loadtpl">Load</button>
+        </div>
+      </div>
+      <div class="note">Layout defaults to en-US on the Flipper. Set a different <span class="k">.kl</span> layout in the BadUSB app if needed.</div>
+    </div>
+
+    <div class="card">
+      <h3>2 · Add commands</h3>
+      <div class="row">
+        <div><label>Type text (STRING)</label><input type="text" id="strin" placeholder="text to type"></div>
+        <div style="flex:0 0 auto"><button class="act" id="addstr">Add STRING</button></div>
+      </div>
+      <div class="row">
+        <div><label>Delay (ms)</label><input type="number" id="delin" value="500" min="0" step="50"></div>
+        <div style="flex:0 0 auto"><button class="act" id="adddel">Add DELAY</button></div>
+        <div><label>Comment (REM)</label><input type="text" id="remin" placeholder="note to self"></div>
+        <div style="flex:0 0 auto"><button class="act" id="addrem">Add REM</button></div>
+      </div>
+      <label>Keys &amp; combos</label>
+      <div class="chipwrap" id="keys"></div>
+    </div>
+
+    <div class="card">
+      <h3>3 · Payload</h3>
+      <textarea id="duck" class="out" spellcheck="false"></textarea>
+      <div class="flex">
+        <button class="act" id="dl">Download .txt</button>
+        <button class="ghost" id="cp">Copy</button>
+        <button class="ghost" id="clr">Clear</button>
+      </div>
+      <div class="note" style="margin-top:8px">Save into your Flipper's <span class="k">/badusb/</span> folder.</div>
+    </div>
+  </section>
+
+  <!-- ============== MJS ============== -->
+  <section class="view" id="mjs">
+    <div class="banner" style="border-left-color:var(--green);color:var(--dim)">Generates Flipper-safe mJS. It avoids the engine's traps automatically: no <span class="k">try/catch</span>, number→string via <span class="k">numstr()</span>, arrays via <span class="k">list[list.length]=x</span>.</div>
+
+    <div class="card">
+      <h3>1 · Pick a scaffold</h3>
+      <div class="row">
+        <div>
+          <label>Template</label>
+          <select id="mtpl">
+            <option value="scan">Scan folder &amp; collect files</option>
+            <option value="merge">Merge files into one</option>
+            <option value="listdir">List a directory</option>
+            <option value="readfile">Read a file</option>
+            <option value="writefile">Write a file</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div><label>Folder / path</label><input type="text" id="mpath" value="/ext/subghz"></div>
+        <div><label>Extension / out path</label><input type="text" id="mext" value=".sub"></div>
+      </div>
+      <button class="act" id="gen">Generate</button>
+    </div>
+
+    <div class="card">
+      <h3>2 · Script</h3>
+      <textarea id="mout" class="out" spellcheck="false"></textarea>
+      <div class="flex">
+        <button class="act" id="mdl">Download .js</button>
+        <button class="ghost" id="mcp">Copy</button>
+      </div>
+      <div class="note" style="margin-top:8px">Save into <span class="k">/ext/apps/Scripts/</span> and run it from the JS app on your Flipper.</div>
+    </div>
+  </section>
+
+  <p style="margin-top:20px"><a class="back" href="toolkit.html">&larr; back to toolkit</a></p>
+</div>
+
+<script>
+// ---------- tabs ----------
+document.querySelectorAll('.tab').forEach(function(t){
+  t.onclick=function(){
+    document.querySelectorAll('.tab').forEach(function(x){x.classList.remove('on')});
+    document.querySelectorAll('.view').forEach(function(x){x.classList.remove('on')});
+    t.classList.add('on');
+    document.getElementById(t.dataset.t).classList.add('on');
+  };
+});
+
+// ---------- helpers ----------
+var duck=document.getElementById('duck');
+function add(line){ duck.value += (duck.value && !duck.value.endsWith('\n') ? '\n':'') + line + '\n'; }
+
+// key / combo chips
+var KEYS=['ENTER','TAB','ESC','DELETE','SPACE','UP','DOWN','LEFT','RIGHT',
+  'GUI r','GUI SPACE','GUI d','CTRL ALT DELETE','ALT F4','ALT TAB',
+  'CTRL c','CTRL v','CTRL a','CTRL z','CTRL SHIFT ESC'];
+var kw=document.getElementById('keys');
+KEYS.forEach(function(k){
+  var b=document.createElement('button'); b.className='ghost'; b.textContent=k;
+  b.onclick=function(){ add(k); }; kw.appendChild(b);
+});
+
+document.getElementById('addstr').onclick=function(){
+  var v=document.getElementById('strin').value; if(v!==''){ add('STRING '+v); document.getElementById('strin').value=''; }
+};
+document.getElementById('adddel').onclick=function(){
+  add('DELAY '+(document.getElementById('delin').value||'0'));
+};
+document.getElementById('addrem').onclick=function(){
+  var v=document.getElementById('remin').value; add('REM '+(v||'')); document.getElementById('remin').value='';
+};
+document.getElementById('clr').onclick=function(){ duck.value=''; };
+
+// templates (all benign)
+var TPL={
+  blank:'',
+  msg:'REM Benign demo - types a message into the focused field\nDELAY 2000\nSTRING Keystroke injection test from Flipper BadKB\nENTER\nSTRING If you can read this, the device accepted external input.\n',
+  urlwin:'REM Opens a website on a Windows machine you own\nDELAY 1500\nGUI r\nDELAY 500\nSTRING https://example.com\nENTER\n',
+  urlmac:'REM Opens a website on a Mac you own (via Spotlight)\nDELAY 1500\nGUI SPACE\nDELAY 500\nSTRING https://example.com\nENTER\n'
+};
+document.getElementById('loadtpl').onclick=function(){
+  duck.value=TPL[document.getElementById('tpl').value]||'';
+};
+
+function download(name,text){
+  var b=new Blob([text],{type:'text/plain'});
+  var a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+document.getElementById('dl').onclick=function(){ download('payload.txt',duck.value); };
+document.getElementById('cp').onclick=function(){ navigator.clipboard.writeText(duck.value); };
+
+// ---------- mJS generator ----------
+var HELP='function numstr(n){ if(n===0) return "0"; let s=""; let x=n; while(x>0){ let d=x%10; s=chr(48+d)+s; x=(x-d)/10; } return s; }';
+
+function mScript(kind,path,ext){
+  var h='// Flipper mJS - generated by Flipper Builder\n// Safe patterns: no try/catch, numstr() for numbers, list[list.length]=x\n\n';
+  if(kind==='scan'){
+    return h+'let storage = require("storage");\n'+HELP+'\n\n'
+      +'function gather(dir, ext, list){\n'
+      +'  let entries = storage.readDirectory(dir);\n'
+      +'  if(entries===undefined) return;\n'
+      +'  let i;\n'
+      +'  for(i=0;i<entries.length;i++){\n'
+      +'    let e = entries[i];\n'
+      +'    let full = dir + "/" + e.path;\n'
+      +'    if(e.isDirectory){ gather(full, ext, list); }\n'
+      +'    else if(e.path.indexOf(ext) === e.path.length - ext.length){ list[list.length] = full; }\n'
+      +'  }\n}\n\n'
+      +'let found = [];\n'
+      +'gather("'+path+'", "'+ext+'", found);\n'
+      +'print("Found " + numstr(found.length) + " files:");\n'
+      +'let i;\n'
+      +'for(i=0;i<found.length;i++){ print(found[i]); }\n';
+  }
+  if(kind==='merge'){
+    return h+'let storage = require("storage");\n'+HELP+'\n\n'
+      +'let OUT = "'+(ext.indexOf("/")===0?ext:"/ext/_merged.txt")+'";\n\n'
+      +'function gather(dir, list){\n'
+      +'  let entries = storage.readDirectory(dir);\n'
+      +'  if(entries===undefined) return;\n'
+      +'  let i;\n'
+      +'  for(i=0;i<entries.length;i++){\n'
+      +'    let e = entries[i];\n'
+      +'    let full = dir + "/" + e.path;\n'
+      +'    if(e.isDirectory){ gather(full, list); }\n'
+      +'    else { list[list.length] = full; }\n'
+      +'  }\n}\n\n'
+      +'let files = [];\n'
+      +'gather("'+path+'", files);\n'
+      +'let out = storage.openFile(OUT, "w", "create_always");\n'
+      +'let i;\n'
+      +'for(i=0;i<files.length;i++){\n'
+      +'  out.write("=== " + files[i] + " ===\\n");\n'
+      +'  let f = storage.openFile(files[i], "r", "open_existing");\n'
+      +'  while(!f.eof()){ out.write(f.read("ascii", 512)); }\n'
+      +'  f.close();\n'
+      +'  out.write("\\n");\n'
+      +'}\n'
+      +'out.close();\n'
+      +'print("Merged " + numstr(files.length) + " files into " + OUT);\n';
+  }
+  if(kind==='listdir'){
+    return h+'let storage = require("storage");\n'+HELP+'\n\n'
+      +'let entries = storage.readDirectory("'+path+'");\n'
+      +'if(entries===undefined){ print("Cannot read '+path+'"); }\n'
+      +'else {\n'
+      +'  print("'+path+' - " + numstr(entries.length) + " items:");\n'
+      +'  let i;\n'
+      +'  for(i=0;i<entries.length;i++){\n'
+      +'    let e = entries[i];\n'
+      +'    print((e.isDirectory ? "[D] " : "    ") + e.path);\n'
+      +'  }\n}\n';
+  }
+  if(kind==='readfile'){
+    return h+'let storage = require("storage");\n\n'
+      +'let f = storage.openFile("'+path+'", "r", "open_existing");\n'
+      +'while(!f.eof()){ print(f.read("ascii", 256)); }\n'
+      +'f.close();\n';
+  }
+  if(kind==='writefile'){
+    return h+'let storage = require("storage");\n\n'
+      +'let f = storage.openFile("'+path+'", "w", "create_always");\n'
+      +'f.write("Hello from Flipper mJS\\n");\n'
+      +'f.close();\n'
+      +'print("Wrote '+path+'");\n';
+  }
+  return '';
+}
+document.getElementById('gen').onclick=function(){
+  var k=document.getElementById('mtpl').value;
+  var p=document.getElementById('mpath').value||'/ext';
+  var e=document.getElementById('mext').value||'.sub';
+  document.getElementById('mout').value=mScript(k,p,e);
+};
+document.getElementById('mdl').onclick=function(){ download('script.js',document.getElementById('mout').value); };
+document.getElementById('mcp').onclick=function(){ navigator.clipboard.writeText(document.getElementById('mout').value); };
+
+// first render
+document.getElementById('loadtpl').click();
+document.getElementById('gen').click();
+</script>
+</body>
+</html>
